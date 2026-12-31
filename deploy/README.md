@@ -1,35 +1,12 @@
-# Android 15 VPS deployment
+# Android runtime host (VPS)
 
-This is a starting configuration, not a guarantee that every VPS kernel supports Redroid.
+Orbit OS is mobile-first and has two parts: the original Orbit Shell hosted on Vercel, and optional Android compatibility hosted on a Linux VPS. This folder starts the Android 15 container; it is not a complete browser viewer or runtime-agent implementation.
 
-## 1. Choose a compatible VPS
+## Before provisioning
 
-Use Ubuntu 22.04 or 24.04 on a provider that explicitly permits privileged containers and supports the required Android binder kernel interfaces. A practical starting point for one device is 4 vCPU, 8 GB RAM and 50 GB SSD; heavier apps or multiple devices need more.
+Use an Ubuntu 22.04/24.04 VPS whose provider explicitly permits privileged containers and whose host kernel exposes the Binder/BinderFS features required by Redroid. A practical starting point for one light device is 4 vCPU, 8 GB RAM and 50 GB SSD, but actual requirements vary. Verify kernel compatibility with the Redroid documentation before purchasing.
 
-Before purchasing, ask the provider whether the host kernel exposes binder/binderfs and whether privileged Docker containers are allowed. Many managed VPS/container platforms do not.
-
-## 2. Install Docker
-
-```bash
-sudo apt update
-sudo apt install -y docker.io docker-compose-v2 adb curl
-sudo systemctl enable --now docker
-docker version
-docker compose version
-```
-
-## 3. Check binder support
-
-```bash
-uname -r
-ls -la /dev/binderfs /dev/binder /dev/hwbinder /dev/vndbinder 2>/dev/null
-```
-
-Redroid requires compatible binder support from the host kernel. Follow the current Redroid documentation for your distribution and kernel. Do not blindly install random kernel modules on a production VPS. If binder is unavailable, change to a compatible host/provider before continuing.
-
-Official docs: https://github.com/remote-android/redroid-doc
-
-## 4. Start Android 15
+## Start the Android container
 
 From this directory:
 
@@ -39,15 +16,7 @@ sudo docker compose up -d
 sudo docker logs -f android15
 ```
 
-Check the container:
-
-```bash
-sudo docker ps
-```
-
-## 5. Verify ADB locally
-
-The compose file publishes ADB only on 127.0.0.1:5555.
+Check the device locally:
 
 ```bash
 adb connect 127.0.0.1:5555
@@ -55,29 +24,31 @@ adb devices
 adb shell getprop ro.build.version.release
 ```
 
-The Android release should report 15 after a successful boot. If ADB cannot connect, inspect container logs and verify binder/kernel compatibility.
+The compose file binds ADB to `127.0.0.1:5555` only. Do not change this to a public interface.
 
-## 6. Browser viewer and HTTPS
+## Network and security
 
-This repository does not bundle a remote viewer. Deploy a maintained browser streaming solution separately on the same VPS or private network. It must connect to the private ADB endpoint and provide authenticated screen streaming plus input forwarding.
+- Keep ADB and the runtime-agent ports on loopback or a private container network only.
+- Never open TCP 5555 to the public internet.
+- Do not expose the runtime agent directly. Put it on a private network and authenticate every request with a high-entropy token.
+- Expose only an HTTPS/WSS viewer gateway protected by user/device authorization.
+- Use firewall rules to deny inbound traffic by default.
+- Keep API keys, Supabase service-role keys and runtime tokens server-side only.
 
-Put the viewer behind a reverse proxy with HTTPS and authentication (for example, an identity-aware access gateway). Restrict inbound firewall access to the viewer's HTTPS port only.
+## What is not implemented yet
 
-**Never expose ADB port 5555 publicly.** Do not publish an unauthenticated VNC/noVNC/scrcpy endpoint to the internet. Do not embed a viewer URL that bypasses authentication.
+The existing FastAPI control API can create device metadata and forward commands only after a private runtime URL has been assigned. It does not yet provision Redroid containers or provide a browser streaming service. The current Orbit OS browser interface is a shell/preview, not a live Android screen. Do not set a device to `ready` until Android boot, agent health, viewer connectivity and authorization have all passed.
 
-## 7. Connect Vercel
+## Required runtime-agent contract
 
-Set this environment variable in Vercel:
+The private agent should implement:
+- `GET /health` — authenticated readiness and Android boot status.
+- `POST /action` — allow-listed navigation, text and input actions.
+- `POST /install-apk` — bounded APK upload and installation result.
+- A private streaming endpoint or integration with a maintained WebRTC viewer.
 
-```env
-NEXT_PUBLIC_ANDROID_VIEWER_URL=https://your-authenticated-viewer.example.com
-```
+The agent must validate device identity, reject arbitrary shell commands, sanitize uploads, enforce timeouts and report structured errors. ADB stays private.
 
-Redeploy after changing environment variables. The dashboard embeds this viewer URL. Configure the viewer's allowed origins and frame-ancestors/CSP policy to permit your exact Vercel domain. If the viewer blocks iframe embedding, use the dashboard's Open viewer link instead.
+## Vercel / Render
 
-## Notes
-
-- Redroid does not automatically include Google Play Store or guarantee Google certification.
-- APK installation can be performed through ADB after the device boots.
-- Persistent data is stored in `deploy/android-data`; back it up securely.
-- A single VPS instance is not a multi-tenant service. Add authentication, isolation, quotas and per-user containers before allowing multiple users.
+Keep the existing Vercel and Render deployments. Set `RUNTIME_AGENT_TOKEN` only in Render and the private runtime agent. Never put it in a `NEXT_PUBLIC_*` variable or browser code. The viewer needs a separate HTTPS/WSS endpoint and its own authentication.
