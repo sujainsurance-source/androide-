@@ -1,6 +1,6 @@
 plugins { id 'com.android.application' }
 def apiBase = providers.gradleProperty('ORBIT_API_BASE_URL').orElse('https://androide.onrender.com').get()
-def agentToken = providers.gradleProperty('ORBIT_AGENT_TOKEN').orElse('SET_PRIVATE_AGENT_TOKEN').get()
+def agentToken = providers.gradleProperty('ORBIT_DEVICE_AGENT_TOKEN').orElse('SET_PRIVATE_AGENT_TOKEN').get()
 android {
  namespace 'com.droidcloud.orbitagent'
  compileSdk 35
