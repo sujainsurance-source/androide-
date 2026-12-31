@@ -9,6 +9,21 @@ function config() {
   return { baseUrl, apiKey };
 }
 
+async function backendResult(response: Response) {
+  const raw = await response.text();
+  let data: unknown;
+  try {
+    data = raw ? JSON.parse(raw) : {};
+  } catch {
+    data = {
+      error: "Backend returned a non-JSON response",
+      backendStatus: response.status,
+      backendResponse: raw.slice(0, 1000),
+    };
+  }
+  return NextResponse.json(data, { status: response.status });
+}
+
 export async function GET() {
   try {
     const { baseUrl, apiKey } = config();
@@ -16,8 +31,7 @@ export async function GET() {
       headers: { Authorization: `Bearer ${apiKey}` },
       cache: "no-store",
     });
-    const data = await response.json();
-    return NextResponse.json(data, { status: response.status });
+    return await backendResult(response);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Backend request failed";
     return NextResponse.json({ error: message }, { status: 502 });
@@ -37,8 +51,7 @@ export async function POST(request: NextRequest) {
       body: JSON.stringify(payload),
       cache: "no-store",
     });
-    const data = await response.json();
-    return NextResponse.json(data, { status: response.status });
+    return await backendResult(response);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Backend request failed";
     return NextResponse.json({ error: message }, { status: 502 });
