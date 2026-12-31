@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Activity, ArrowUpRight, BatteryFull, ChevronDown, CircleHelp, Cloud,
   ExternalLink, HardDrive, LayoutDashboard, Maximize2, ShieldCheck,
@@ -9,9 +9,52 @@ import {
 
 const viewerUrl = process.env.NEXT_PUBLIC_ANDROID_VIEWER_URL;
 
+type Device = { id: string; name: string; android_version: string; status: string; viewer_url?: string | null; created_at?: string };
+
 export default function Home() {
   const [activeTab, setActiveTab] = useState("Device");
   const [showHelp, setShowHelp] = useState(false);
+  const [devices, setDevices] = useState<Device[]>([]);
+  const [deviceName, setDeviceName] = useState("My Android");
+  const [loadingDevices, setLoadingDevices] = useState(true);
+  const [creatingDevice, setCreatingDevice] = useState(false);
+  const [deviceMessage, setDeviceMessage] = useState("");
+
+  async function loadDevices() {
+    try {
+      const response = await fetch("/api/devices", { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not load devices");
+      setDevices(Array.isArray(data) ? data : []);
+      setDeviceMessage("");
+    } catch (error) {
+      setDeviceMessage(error instanceof Error ? error.message : "Device loading failed");
+    } finally {
+      setLoadingDevices(false);
+    }
+  }
+
+  async function createDevice() {
+    if (!deviceName.trim()) { setDeviceMessage("Device name enter pannunga."); return; }
+    setCreatingDevice(true);
+    setDeviceMessage("");
+    try {
+      const response = await fetch("/api/devices", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: deviceName.trim() }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.detail || data.error || "Device create failed");
+      setDevices((current) => [data, ...current]);
+      setDeviceMessage("Device record created. Android runtime is not started yet.");
+    } catch (error) {
+      setDeviceMessage(error instanceof Error ? error.message : "Device create failed");
+    } finally {
+      setCreatingDevice(false);
+    }
+  }
+
+  useEffect(() => { loadDevices(); }, []);
 
   return (
     <main className="app-shell">
@@ -92,6 +135,21 @@ export default function Home() {
             <div className="tabs">
               {["Device", "Resources"].map(tab => <button key={tab} onClick={() => setActiveTab(tab)} className={"tab " + (activeTab === tab ? "active-tab" : "")}>{tab}</button>)}
             </div>
+          </div>
+
+          <div className="panel-card" style={{ marginBottom: 22 }}>
+            <div className="panel-title"><h3>Your devices ({devices.length})</h3><button className="secondary-button" onClick={loadDevices}>Refresh</button></div>
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap", margin: "14px 0" }}>
+              <input value={deviceName} onChange={(event) => setDeviceName(event.target.value)} placeholder="Device name" aria-label="Device name" style={{ flex: "1 1 220px", minWidth: 0, padding: "11px 13px", border: "1px solid var(--border, #ddd)", borderRadius: 9, background: "transparent", color: "inherit" }} />
+              <button className="primary-button" onClick={createDevice} disabled={creatingDevice}>{creatingDevice ? "Creating..." : "Create device"}</button>
+            </div>
+            {loadingDevices ? <p>Loading devices...</p> : devices.length === 0 ? <p>No device records yet. Name enter panni Create device click pannunga.</p> : devices.map((device) => (
+              <div key={device.id} style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "12px 0", borderTop: "1px solid var(--border, #e5e7eb)", flexWrap: "wrap" }}>
+                <div><strong>{device.name}</strong><div style={{ fontSize: 12, opacity: .7 }}>ID: {device.id}</div></div>
+                <div style={{ textAlign: "right" }}><strong>Android {device.android_version}</strong><div style={{ fontSize: 12, opacity: .7 }}>Status: {device.status}</div></div>
+              </div>
+            ))}
+            {deviceMessage && <p role="status" style={{ marginTop: 10, fontSize: 13 }}>{deviceMessage}</p>}
           </div>
 
           <div className="console-layout">
