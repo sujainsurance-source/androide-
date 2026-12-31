@@ -7,7 +7,7 @@ from supabase import create_client, Client
 import httpx
 
 APP_NAME = "DroidCloud Control API"
-API_KEY = os.environ.get("DROIDCLOUD_API_KEY", "")
+API_KEY = os.environ.get("DROIDCLOUD_API_KEY", "hhyjuytjuytyuyjj8787i8o909pyty[pwo540654lo5=45044221=4965-640806565")
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "")
 SUPABASE_SERVICE_ROLE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
 ALLOWED_ORIGINS = [x.strip() for x in os.environ.get("ALLOWED_ORIGINS", "*").split(",")]
