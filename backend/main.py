@@ -79,9 +79,9 @@ def get_device(device_id: str) -> dict:
 
 def require_agent_auth(authorization: str | None) -> None:
     import hmac
-    token = os.environ.get("RUNTIME_AGENT_TOKEN", "")
+    token = os.environ.get("DEVICE_AGENT_TOKEN", "")
     if not token:
-        raise HTTPException(503, "RUNTIME_AGENT_TOKEN is not configured")
+        raise HTTPException(503, "DEVICE_AGENT_TOKEN is not configured")
     if not authorization or not hmac.compare_digest(authorization, f"Bearer {token}"):
         raise HTTPException(401, "Invalid device agent token")
 
