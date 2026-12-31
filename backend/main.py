@@ -76,6 +76,65 @@ def get_device(device_id: str) -> dict:
         raise HTTPException(404, "Device not found")
     return result.data[0]
 
+
+def require_agent_auth(authorization: str | None) -> None:
+    import hmac
+    token = os.environ.get("RUNTIME_AGENT_TOKEN", "")
+    if not token:
+        raise HTTPException(503, "RUNTIME_AGENT_TOKEN is not configured")
+    if not authorization or not hmac.compare_digest(authorization, f"Bearer {token}"):
+        raise HTTPException(401, "Invalid device agent token")
+
+@app.post("/agent/telemetry/{device_id}")
+def receive_device_telemetry(
+    device_id: str,
+    payload: dict,
+    authorization: str | None = Header(default=None),
+) -> dict[str, Any]:
+    """Receive opt-in telemetry from the user's installed Android companion app."""
+    require_agent_auth(authorization)
+    get_device(device_id)
+    network_type = str(payload.get("network_type", "unknown"))[:24]
+    ssid = payload.get("wifi_ssid")
+    if ssid is not None:
+        ssid = str(ssid)[:128]
+    rssi = payload.get("wifi_rssi")
+    if not isinstance(rssi, int) or isinstance(rssi, bool) or not -127 <= rssi <= 0:
+        rssi = None
+    battery = payload.get("battery_level")
+    if not isinstance(battery, int) or isinstance(battery, bool):
+        battery = None
+    else:
+        battery = max(0, min(100, battery))
+    row = {
+        "device_id": device_id,
+        "observed_at": payload.get("observed_at"),
+        "network_type": network_type,
+        "wifi_enabled": bool(payload.get("wifi_enabled", False)),
+        "wifi_connected": bool(payload.get("wifi_connected", False)),
+        "wifi_ssid": ssid,
+        "wifi_rssi": rssi,
+        "battery_level": battery,
+        "charging": bool(payload.get("charging", False)),
+        "device_model": str(payload.get("device_model", ""))[:100],
+        "android_version": str(payload.get("android_version", ""))[:30],
+    }
+    try:
+        database().table("device_telemetry").upsert(row, on_conflict="device_id").execute()
+    except Exception:
+        raise HTTPException(503, "Telemetry storage is unavailable; apply the Orbit OS telemetry SQL migration")
+    return {"accepted": True, "device_id": device_id}
+
+@app.get("/devices/{device_id}/telemetry")
+def get_device_telemetry(
+    device_id: str,
+    authorization: str | None = Header(default=None),
+) -> Any:
+    require_auth(authorization)
+    get_device(device_id)
+    result = database().table("device_telemetry").select("*").eq("device_id", device_id).limit(1).execute()
+    return result.data[0] if result.data else None
+
 @app.post("/devices/{device_id}/action")
 async def device_action(device_id: str, payload: dict, authorization: str | None = Header(default=None)) -> Any:
     require_auth(authorization)
