@@ -1,216 +1,39 @@
 "use client";
-
-import { useEffect, useState } from "react";
-import {
-  Activity, ArrowUpRight, BatteryFull, ChevronDown, CircleHelp, Cloud,
-  ExternalLink, HardDrive, LayoutDashboard, Maximize2, ShieldCheck,
-  Smartphone, Wifi, Zap, Cpu
-} from "lucide-react";
-
-const viewerUrl = process.env.NEXT_PUBLIC_ANDROID_VIEWER_URL;
-
-type Device = { id: string; name: string; android_version: string; status: string; viewer_url?: string | null; created_at?: string };
-
-export default function Home() {
-  const [activeTab, setActiveTab] = useState("Device");
-  const [showHelp, setShowHelp] = useState(false);
-  const [devices, setDevices] = useState<Device[]>([]);
-  const [deviceName, setDeviceName] = useState("My Android");
-  const [loadingDevices, setLoadingDevices] = useState(true);
-  const [creatingDevice, setCreatingDevice] = useState(false);
-  const [deviceMessage, setDeviceMessage] = useState("");
-
-  async function loadDevices() {
-    try {
-      const response = await fetch("/api/devices", { cache: "no-store" });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Could not load devices");
-      setDevices(Array.isArray(data) ? data : []);
-      setDeviceMessage("");
-    } catch (error) {
-      setDeviceMessage(error instanceof Error ? error.message : "Device loading failed");
-    } finally {
-      setLoadingDevices(false);
-    }
-  }
-
-  async function createDevice() {
-    if (!deviceName.trim()) { setDeviceMessage("Device name enter pannunga."); return; }
-    setCreatingDevice(true);
-    setDeviceMessage("");
-    try {
-      const response = await fetch("/api/devices", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: deviceName.trim() }),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.detail || data.error || "Device create failed");
-      setDevices((current) => [data, ...current]);
-      setDeviceMessage("Device record created. Android runtime is not started yet.");
-    } catch (error) {
-      setDeviceMessage(error instanceof Error ? error.message : "Device create failed");
-    } finally {
-      setCreatingDevice(false);
-    }
-  }
-
-  useEffect(() => { loadDevices(); }, []);
-
-  return (
-    <main className="app-shell">
-      <aside className="sidebar">
-        <div className="brand">
-          <div className="brand-mark"><Smartphone size={21} /></div>
-          <div><strong>DroidCloud</strong><span>ANDROID LAB</span></div>
-        </div>
-        <div className="workspace-label">WORKSPACE</div>
-        <nav className="side-nav">
-          <button className="nav-item active"><LayoutDashboard size={17} /> Overview</button>
-          <button className="nav-item" onClick={() => setActiveTab("Device")}><Smartphone size={17} /> Virtual device</button>
-          <button className="nav-item" onClick={() => setActiveTab("Resources")}><Activity size={17} /> Resources</button>
-        </nav>
-        <div className="sidebar-bottom">
-          <div className="secure-card">
-            <ShieldCheck size={18} />
-            <strong>Private by design</strong>
-            <p>Keep ADB and device control endpoints private. Use HTTPS and authentication for remote access.</p>
-          </div>
-          <div className="profile-row">
-            <div className="avatar">DC</div>
-            <div><strong>Cloud workspace</strong><span>Personal device</span></div>
-            <ChevronDown size={15} />
-          </div>
-        </div>
-      </aside>
-
-      <section className="main-area">
-        <header className="topbar">
-          <div className="breadcrumbs"><span>Workspace</span><span className="slash">/</span><strong>Overview</strong></div>
-          <div className="top-actions">
-            <span className="region-pill"><span className="live-dot" /> Cloud environment</span>
-            <button className="icon-button" aria-label="Help" onClick={() => setShowHelp(!showHelp)}><CircleHelp size={18} /></button>
-          </div>
-        </header>
-
-        <div className="content">
-          <div className="welcome-row">
-            <div>
-              <div className="eyebrow">YOUR CLOUD DEVICE</div>
-              <h1>Virtual Android <span>15</span></h1>
-              <p className="subtitle">A remote Android workspace, running on your cloud server.</p>
-            </div>
-            <div className="header-actions">
-              <button className="secondary-button" onClick={() => setShowHelp(!showHelp)}><CircleHelp size={16} /> Setup guide</button>
-              {viewerUrl && <a className="primary-button" href={viewerUrl} target="_blank" rel="noreferrer">Open viewer <ArrowUpRight size={16} /></a>}
-            </div>
-          </div>
-
-          {showHelp && (
-            <div className="help-banner">
-              <div><strong>Connect your Android viewer</strong><p>Deploy Redroid on a compatible Ubuntu VPS, deploy a secured browser viewer, then set NEXT_PUBLIC_ANDROID_VIEWER_URL in Vercel.</p></div>
-              <button className="close-help" onClick={() => setShowHelp(false)}>Close</button>
-            </div>
-          )}
-
-          <div className="status-grid">
-            <div className="status-card">
-              <div className="status-icon purple"><Smartphone size={18} /></div>
-              <div className="status-copy"><span>DEVICE</span><strong>Android 15</strong><small>Redroid container target</small></div>
-              <span className="mini-tag">Configured</span>
-            </div>
-            <div className="status-card">
-              <div className="status-icon green"><Cloud size={18} /></div>
-              <div className="status-copy"><span>HOSTING</span><strong>Cloud VPS</strong><small>External Linux server</small></div>
-              <span className="mini-tag neutral">External</span>
-            </div>
-            <div className="status-card">
-              <div className="status-icon blue"><Wifi size={18} /></div>
-              <div className="status-copy"><span>VIEWER</span><strong>{viewerUrl ? "URL configured" : "Not connected"}</strong><small>{viewerUrl ? "Viewer URL is set" : "Add viewer URL in Vercel"}</small></div>
-              <span className={"mini-tag " + (viewerUrl ? "" : "neutral")}>{viewerUrl ? "Ready to open" : "Setup needed"}</span>
-            </div>
-          </div>
-
-          <div className="section-heading">
-            <div><h2>Device console</h2><p>View and interact with your cloud Android device.</p></div>
-            <div className="tabs">
-              {["Device", "Resources"].map(tab => <button key={tab} onClick={() => setActiveTab(tab)} className={"tab " + (activeTab === tab ? "active-tab" : "")}>{tab}</button>)}
-            </div>
-          </div>
-
-          <div className="panel-card" style={{ marginBottom: 22 }}>
-            <div className="panel-title"><h3>Your devices ({devices.length})</h3><button className="secondary-button" onClick={loadDevices}>Refresh</button></div>
-            <div style={{ display: "flex", gap: 10, flexWrap: "wrap", margin: "14px 0" }}>
-              <input value={deviceName} onChange={(event) => setDeviceName(event.target.value)} placeholder="Device name" aria-label="Device name" style={{ flex: "1 1 220px", minWidth: 0, padding: "11px 13px", border: "1px solid var(--border, #ddd)", borderRadius: 9, background: "transparent", color: "inherit" }} />
-              <button className="primary-button" onClick={createDevice} disabled={creatingDevice}>{creatingDevice ? "Creating..." : "Create device"}</button>
-            </div>
-            {loadingDevices ? <p>Loading devices...</p> : devices.length === 0 ? <p>No device records yet. Name enter panni Create device click pannunga.</p> : devices.map((device) => (
-              <div key={device.id} style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "12px 0", borderTop: "1px solid var(--border, #e5e7eb)", flexWrap: "wrap" }}>
-                <div><strong>{device.name}</strong><div style={{ fontSize: 12, opacity: .7 }}>ID: {device.id}</div></div>
-                <div style={{ textAlign: "right" }}><strong>Android {device.android_version}</strong><div style={{ fontSize: 12, opacity: .7 }}>Status: {device.status}</div></div>
-              </div>
-            ))}
-            {deviceMessage && <p role="status" style={{ marginTop: 10, fontSize: 13 }}>{deviceMessage}</p>}
-          </div>
-
-          <div className="console-layout">
-            <div className="viewer-card">
-              <div className="viewer-toolbar">
-                <div className="window-dots"><i /><i /><i /></div>
-                <span>ANDROID-15 / MAIN DISPLAY</span>
-                <div className="viewer-tools"><span className="secure-label"><ShieldCheck size={13} /> Secure viewer</span>{viewerUrl && <a href={viewerUrl} target="_blank" rel="noreferrer" aria-label="Open viewer in new tab"><Maximize2 size={16} /></a>}</div>
-              </div>
-              {viewerUrl ? (
-                <div className="iframe-wrap">
-                  <iframe src={viewerUrl} title="Cloud Android 15 viewer" allow="clipboard-read; clipboard-write; fullscreen" />
-                </div>
-              ) : (
-                <div className="empty-viewer">
-                  <div className="phone-outline">
-                    <div className="phone-camera" />
-                    <div className="phone-screen">
-                      <div className="android-orb"><Smartphone size={30} /></div>
-                      <strong>Android 15</strong>
-                      <span>Waiting for viewer connection</span>
-                      <div className="screen-loader"><i /></div>
-                    </div>
-                    <div className="phone-home" />
-                  </div>
-                  <h3>Your Android device is waiting</h3>
-                  <p>Connect a secured browser viewer to start controlling your cloud device.</p>
-                  <a className="text-link" href="https://github.com/sujainsurance-source/androide-/blob/main/deploy/README.md" target="_blank" rel="noreferrer">Read server setup guide <ArrowUpRight size={14} /></a>
-                </div>
-              )}
-              <div className="viewer-footer"><span><span className="live-dot muted" /> {viewerUrl ? "Viewer URL configured" : "No active stream"}</span><span>720 × 1600 target display</span></div>
-            </div>
-
-            <aside className="device-side">
-              <div className="panel-card">
-                <div className="panel-title"><h3>Device information</h3><Smartphone size={16} /></div>
-                <div className="info-row"><span>Operating system</span><strong>Android 15</strong></div>
-                <div className="info-row"><span>Runtime</span><strong>Redroid</strong></div>
-                <div className="info-row"><span>Display profile</span><strong>720 × 1600</strong></div>
-                <div className="info-row"><span>Connection</span><strong className={viewerUrl ? "good-text" : "muted-text"}>{viewerUrl ? "Configured" : "Pending"}</strong></div>
-              </div>
-              <div className="panel-card">
-                <div className="panel-title"><h3>Cloud resources</h3><Activity size={16} /></div>
-                {activeTab === "Resources" ? (
-                  <div className="resource-note">Live CPU and memory metrics will appear here after a monitoring endpoint is configured on your VPS.</div>
-                ) : (
-                  <>
-                    <div className="resource-placeholder"><Cpu size={16} /><span>CPU metrics</span><b>—</b></div>
-                    <div className="resource-placeholder"><HardDrive size={16} /><span>Memory metrics</span><b>—</b></div>
-                    <div className="resource-placeholder"><BatteryFull size={16} /><span>Device battery</span><b>—</b></div>
-                    <p className="metrics-note">Metrics are not yet connected.</p>
-                  </>
-                )}
-              </div>
-              <div className="tip-card"><Zap size={17} /><div><strong>Quick tip</strong><p>Never publish ADB port 5555. Keep it bound to localhost and put the viewer behind HTTPS authentication.</p></div></div>
-            </aside>
-          </div>
-
-          <footer className="page-footer"><span>© 2026 DroidCloud</span><span><ShieldCheck size={13} /> Secure cloud access</span><a href="https://github.com/sujainsurance-source/androide-" target="_blank" rel="noreferrer">Source repository <ExternalLink size={12} /></a></footer>
-        </div>
-      </section>
-    </main>
-  );
+import {useEffect,useState} from "react";
+import {Activity,AppWindow,ArrowLeft,ArrowRight,BatteryFull,Bluetooth,Camera,Check,Cloud,FileText,Folder,Globe,Home,Image,MessageCircle,Moon,Plus,RefreshCw,Search,Settings,Shield,Smartphone,Sun,Wifi,X,Sparkles,Music} from "lucide-react";
+type Device={id:string;name:string;android_version:string;status:string;viewer_url?:string|null};
+const apps=[["store","Orbit Store",Sparkles,"violet"],["files","Files",Folder,"amber"],["browser","Browser",Globe,"blue"],["camera","Camera",Camera,"rose"],["gallery","Gallery",Image,"pink"],["messages","Messages",MessageCircle,"green"],["settings","Settings",Settings,"slate"],["about","About device",Smartphone,"cyan"]] as const;
+type AppKey=typeof apps[number][0];
+export default function HomePage(){
+ const [devices,setDevices]=useState<Device[]>([]),[selected,setSelected]=useState(""),[name,setName]=useState("DroidCloud One"),[loading,setLoading]=useState(true),[creating,setCreating]=useState(false),[notice,setNotice]=useState("");
+ const [active,setActive]=useState<AppKey|null>(null),[drawer,setDrawer]=useState(false),[quick,setQuick]=useState(false),[search,setSearch]=useState(""),[dark,setDark]=useState(true),[wifi,setWifi]=useState(true),[bluetooth,setBluetooth]=useState(false),[wallpaper,setWallpaper]=useState("aurora"),[url,setUrl]=useState("https://example.com"),[browserUrl,setBrowserUrl]=useState("https://example.com"),[time,setTime]=useState("09:41"),[cameraStream,setCameraStream]=useState<MediaStream|null>(null);
+ async function load(){try{const r=await fetch("/api/devices",{cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.detail||d.error||"Device API error");setDevices(Array.isArray(d)?d:[]);if(!selected&&d[0])setSelected(d[0].id);setNotice("")}catch(e){setNotice(e instanceof Error?e.message:"Device loading failed")}finally{setLoading(false)}}
+ useEffect(()=>{void load();const t=setInterval(()=>setTime(new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",hour12:false})),15000);return()=>clearInterval(t)},[]);
+ useEffect(()=>()=>{cameraStream?.getTracks().forEach(t=>t.stop())},[cameraStream]);
+ const device=devices.find(d=>d.id===selected)||devices[0];
+ async function create(){if(!name.trim()){setNotice("Device name enter pannunga");return}setCreating(true);try{const r=await fetch("/api/devices",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:name.trim()})});const d=await r.json();if(!r.ok)throw new Error(d.detail||d.error||"Create failed");setDevices(old=>[d,...old]);setSelected(d.id);setNotice("Device profile created. Real Android runtime is not connected yet.")}catch(e){setNotice(e instanceof Error?e.message:"Create failed")}finally{setCreating(false)}}
+ async function launch(k:AppKey){setDrawer(false);setActive(k);if(k==="camera"){try{const s=await navigator.mediaDevices.getUserMedia({video:true});setCameraStream(s)}catch{setNotice("Allow camera permission to use preview")}}}
+ function goHome(){setActive(null);setDrawer(false);setQuick(false)}
+ function navigate(){setBrowserUrl(/^https?:\/\//i.test(url)?url:"https://"+url)}
+ const visible=apps.filter(a=>a[1].toLowerCase().includes(search.toLowerCase()));
+ return <main className={"orbit-os "+(dark?"dark":"light")+" "+wallpaper}>
+ <header className="orbit-status"><b>◈ DROID<span>CLOUD</span></b><span>{time}</span><span className="status-right">{device?.name||"Virtual mobile"}　<Wifi size={14}/><BatteryFull size={17}/><button onClick={()=>setQuick(!quick)}><Settings size={16}/></button></span></header>
+ <aside className="orbit-rail"><button onClick={goHome}>◈</button><button onClick={goHome}><Home/></button><button onClick={()=>setDrawer(!drawer)}><AppWindow/></button><button onClick={()=>void launch("files")}><Folder/></button><button onClick={()=>void launch("settings")}><Settings/></button></aside>
+ <section className="orbit-main"><div className="orbit-heading"><div><small>PERSONAL CLOUD SPACE / ORBIT OS 0.1</small><h1>{active?apps.find(a=>a[0]===active)?.[1]:"Your space, reimagined."}</h1><p>A unique virtual mobile experience, built for your cloud.</p></div><button className="device-pill" onClick={()=>setQuick(!quick)}><Smartphone size={15}/>{device?.name||"Create device"}</button></div>
+ {!active&&!drawer&&<><section className="orbit-hero"><div><small>✧ DROIDCLOUD OS / PERSONAL EDITION</small><div className="big-time">{time}</div><p>{new Date().toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"})}</p><h3>Your world. Your rules.</h3></div><div className="orb"><i/></div><footer>● SYSTEM {device?device.status.toUpperCase():"STANDBY"} <span>BUILD 0.1.0 · PREVIEW</span></footer></section><div className="section-line"><div><small>YOUR APPLICATIONS</small><h2>Launch something</h2></div><button onClick={()=>setDrawer(true)}>All apps →</button></div><div className="orbit-app-grid">{apps.map(a=>{const I=a[2];return <button className="orbit-app" key={a[0]} onClick={()=>void launch(a[0])}><i className={"app-symbol "+a[3]}><I size={22}/></i><b>{a[1]}</b><small>{a[0]==="store"?"Discover apps":a[0]==="files"?"Manage files":"Open application"}</small></button>})}</div><section className="device-banner"><Cloud/><div><b>{device?.name||"No virtual device yet"}</b><small>{device?"Android "+device.android_version+" · "+device.status:"Create a profile from Quick settings."}</small></div><button onClick={()=>setQuick(true)}>Manage device →</button></section></>}
+ {drawer&&<section className="orbit-window"><div className="window-head"><div><small>APPLICATION LIBRARY</small><h2>All applications</h2></div><button onClick={()=>setDrawer(false)}><X/></button></div><label className="search-line"><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search apps"/></label><div className="orbit-app-grid">{visible.map(a=>{const I=a[2];return <button className="orbit-app" key={a[0]} onClick={()=>void launch(a[0])}><i className={"app-symbol "+a[3]}><I size={22}/></i><b>{a[1]}</b><small>Built-in application</small></button>})}</div></section>}
+ {active&&<section className="orbit-window"><div className="window-head"><div><small>ORBIT OS APPLICATION</small><h2>{apps.find(a=>a[0]===active)?.[1]}</h2></div><button onClick={goHome}><X/></button></div>
+ {active==="store"&&<div className="app-content center"><Sparkles size={34}/><h2>Orbit Store</h2><p>App catalogue and secure APK installation will activate after Android runtime connection.</p><div className="feature-banner">DISCOVER · INSTALL · UPDATE</div></div>}
+ {active==="files"&&<div className="app-content">{[["Downloads",Folder],["Images",Image],["Documents",FileText],["Audio",Music]].map(([label,Icon]:any)=><div className="file-entry" key={label}><Icon size={19}/>{label}<span>Folder</span></div>)}<p className="muted">Android shared storage is available after runtime connection.</p></div>}
+ {active==="browser"&&<div className="browser-content"><div className="browser-bar"><input value={url} onChange={e=>setUrl(e.target.value)} onKeyDown={e=>e.key==="Enter"&&navigate()}/><button onClick={navigate}><ArrowRight/></button></div><iframe title="Orbit browser" src={browserUrl} sandbox="allow-forms allow-scripts allow-same-origin allow-popups"/></div>}
+ {active==="settings"&&<div className="app-content"><div className="setting-row"><span><Moon/> Dark appearance</span><button className={dark?"switch on":"switch"} onClick={()=>setDark(!dark)}/></div><div className="setting-row"><span><Wifi/> Wi-Fi simulation</span><button className={wifi?"switch on":"switch"} onClick={()=>setWifi(!wifi)}/></div><div className="setting-row"><span><Bluetooth/> Bluetooth simulation</span><button className={bluetooth?"switch on":"switch"} onClick={()=>setBluetooth(!bluetooth)}/></div><div className="setting-row"><span><Sun/> Wallpaper</span><select value={wallpaper} onChange={e=>setWallpaper(e.target.value)}><option value="aurora">Aurora</option><option value="ember">Ember</option><option value="ocean">Ocean</option></select></div><div className="setting-row"><span>OS Version</span><b>Orbit OS 0.1 Preview</b></div></div>}
+ {active==="camera"&&<div className="camera-preview">{cameraStream?<video autoPlay playsInline ref={el=>{if(el&&el.srcObject!==cameraStream)el.srcObject=cameraStream}}/>:<p>Camera permission not available</p>}<button onClick={()=>cameraStream?.getTracks().forEach(t=>t.stop())}>Stop camera</button></div>}
+ {active==="gallery"&&<div className="app-content center"><Image size={34}/><h2>Gallery</h2><p>No photos yet. Camera preview can be opened from Apps.</p></div>}
+ {active==="messages"&&<div className="app-content center"><MessageCircle size={34}/><h2>Messages</h2><p>Messaging provider is not connected in this preview.</p></div>}
+ {active==="about"&&<div className="app-content about-list"><div><span>Device</span><b>{device?.name||"Not created"}</b></div><div><span>Android target</span><b>{device?.android_version||"15"}</b></div><div><span>Runtime</span><b>{device?.status||"Not connected"}</b></div><div><span>Device ID</span><b>{device?.id||"—"}</b></div></div>}
+ </section>}
+ {quick&&<section className="quick-card"><div className="window-head"><div><small>CONTROL HUB</small><h2>Quick settings</h2></div><button onClick={()=>setQuick(false)}><X/></button></div><div className="quick-buttons"><button className={wifi?"on":""} onClick={()=>setWifi(!wifi)}><Wifi/>Wi-Fi</button><button className={bluetooth?"on":""} onClick={()=>setBluetooth(!bluetooth)}><Bluetooth/>Bluetooth</button><button className={dark?"on":""} onClick={()=>setDark(!dark)}><Moon/>Dark mode</button><button onClick={()=>{setQuick(false);void launch("settings")}}><Settings/>Settings</button></div><div className="device-list"><b>Virtual devices</b><button className="refresh" onClick={()=>void load()}><RefreshCw size={13}/> Refresh</button>{devices.map(d=><button className="device-row" key={d.id} onClick={()=>{setSelected(d.id);setQuick(false)}}><Smartphone size={16}/><span>{d.name}<small>Android {d.android_version} · {d.status}</small></span>{selected===d.id&&<Check size={15}/>}</button>)}</div><div className="create-row"><input value={name} onChange={e=>setName(e.target.value)} placeholder="Device name"/><button disabled={creating} onClick={()=>void create()}><Plus size={15}/>{creating?"Creating":"Create"}</button></div><p className="muted">{loading?"Loading devices…":notice||"Profiles are saved in Supabase."}</p></section>}
+ <nav className="orbit-dock"><button onClick={goHome}><Home/></button>{(["browser","files","store","settings"] as AppKey[]).map(k=>{const a=apps.find(x=>x[0]===k)!;const I=a[2];return <button key={k} onClick={()=>void launch(k)} title={a[1]}><I/></button>})}<i/><button onClick={()=>setDrawer(!drawer)}><AppWindow/></button><button onClick={()=>setQuick(!quick)}><Settings/></button></nav></section>
+ {notice&&<div className="orbit-toast">{notice}<button onClick={()=>setNotice("")}><X size={14}/></button></div>}
+ </main>
 }
