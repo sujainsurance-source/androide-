@@ -16,3 +16,5 @@ services:
         sync: false
       - key: RUNTIME_AGENT_TOKEN
         generateValue: true
+      - key: DEVICE_AGENT_TOKEN
+        generateValue: true
