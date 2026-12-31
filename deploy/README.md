@@ -51,4 +51,4 @@ The agent must validate device identity, reject arbitrary shell commands, saniti
 
 ## Vercel / Render
 
-Keep the existing Vercel and Render deployments. Set `RUNTIME_AGENT_TOKEN` only in Render and the private runtime agent. Never put it in a `NEXT_PUBLIC_*` variable or browser code. The viewer needs a separate HTTPS/WSS endpoint and its own authentication.
+Keep the existing Vercel and Render deployments. Set `DEVICE_AGENT_TOKEN` only in Render and the private runtime agent. Never put it in a `NEXT_PUBLIC_*` variable or browser code. The viewer needs a separate HTTPS/WSS endpoint and its own authentication.
