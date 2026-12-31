@@ -4,7 +4,7 @@ Orbit Agent is an opt-in companion app for the owner's Android phone. It reports
 
 ## Important security note
 
-This is an initial private prototype. It uses the shared `RUNTIME_AGENT_TOKEN` from Render, compiled into the APK, which can be extracted from an APK. **Do not distribute this APK publicly or reuse a production secret.** Before public use, replace the shared token with one-time pairing and unique revocable per-device credentials. Rotate the shared token after private testing if the APK is shared.
+This is an initial private prototype. It uses the shared `DEVICE_AGENT_TOKEN` from Render, compiled into the APK, which can be extracted from an APK. **Do not distribute this APK publicly or reuse a production secret.** Before public use, replace the shared token with one-time pairing and unique revocable per-device credentials. Rotate the shared token after private testing if the APK is shared.
 
 ## Build
 
@@ -12,7 +12,7 @@ This is an initial private prototype. It uses the shared `RUNTIME_AGENT_TOKEN` f
 2. In your user-level Gradle properties file (do not commit it), set:
    ```properties
    ORBIT_API_BASE_URL=https://androide.onrender.com
-   ORBIT_AGENT_TOKEN=YOUR_RENDER_RUNTIME_AGENT_TOKEN
+   ORBIT_DEVICE_AGENT_TOKEN=YOUR_RENDER_DEVICE_AGENT_TOKEN
    ```
 3. In Orbit OS, create a device profile and copy its UUID.
 4. Build and install the debug APK on your own Android phone.
@@ -29,4 +29,4 @@ This is an initial private prototype. It uses the shared `RUNTIME_AGENT_TOKEN` f
 
 ## Backend prerequisites
 
-Apply `supabase/orbit_os_telemetry.sql` in Supabase SQL Editor. Set the same private token in Render as `RUNTIME_AGENT_TOKEN` and in the local Gradle properties used to build the private APK. The backend must be redeployed after the telemetry API commit.
+Apply `supabase/orbit_os_telemetry.sql` in Supabase SQL Editor. Set the same private token in Render as `DEVICE_AGENT_TOKEN` and in the local Gradle properties used to build the private APK. The backend must be redeployed after the telemetry API commit.
