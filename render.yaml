@@ -3,7 +3,7 @@ services:
     name: droidcloud-api
     runtime: docker
     dockerfilePath: ./backend/Dockerfile
-    dockerContext: .
+    dockerContext: ./backend
     healthCheckPath: /health
     envVars:
       - key: DROIDCLOUD_API_KEY
